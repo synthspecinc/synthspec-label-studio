@@ -7,7 +7,6 @@ from django.utils.decorators import method_decorator
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import generics, viewsets
-from rest_framework.authtoken.models import Token
 from rest_framework.decorators import action
 from rest_framework.exceptions import MethodNotAllowed, PermissionDenied
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -298,7 +297,7 @@ class UserResetTokenAPI(APIView):
         request=None,
         responses={
             200: OpenApiResponse(
-                description='User token response',
+                description='User token response. The token is null when the user has no legacy API token.',
                 response={
                     'type': 'object',
                     'properties': {'detail': {'type': 'string'}},
@@ -317,9 +316,10 @@ class UserGetTokenAPI(APIView):
     permission_required = all_permissions.users_token_any
 
     def get(self, request, *args, **kwargs):
-        user = request.user
-        token = Token.objects.get(user=user)
-        return Response({'token': str(token)}, status=200)
+        # Users moved from another instance may have no legacy token; report none rather than fail (PROD-3995).
+        # Not a 404: this route has no trailing slash, and the append-slash middleware turns its 404s into HTML.
+        token = request.user.get_token()
+        return Response({'token': token.key if token else None}, status=200)
 
 
 @method_decorator(
