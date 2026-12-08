@@ -241,6 +241,11 @@ factory-boy = "^3.3.3"
 twine = ">=6.1.0"
 packaging = ">=24.2"
 
+# Alpine has no opencv wheel, so the image builds it from source. scikit-build 1.0.0
+# (2026-12-02) removed the CMaker API that opencv's setup.py calls (PROD-3995).
+[tool.poetry.build-constraints]
+opencv-python-headless = { scikit-build = "<1" }
+
 [build-system]
 requires = ['poetry-core (>=2.0.0,<3.0.0)']
 build-backend = "poetry.core.masonry.api"
