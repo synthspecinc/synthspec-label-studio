@@ -14,7 +14,6 @@ from django.shortcuts import redirect, render, reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from organizations.forms import OrganizationSignupForm
 from organizations.models import Organization
-from rest_framework.authtoken.models import Token
 from users import forms
 from users.functions import login, proceed_registration
 
@@ -186,7 +185,8 @@ def user_account(request, sub_path=None):
         return redirect(reverse('main'))
 
     form = forms.UserProfileForm(instance=user)
-    token = Token.objects.get(user=user)
+    # Users moved from another instance may have no legacy token; show none rather than fail (PROD-3995).
+    token = user.get_token()
 
     if request.method == 'POST':
         form = forms.UserProfileForm(request.POST, instance=user)
@@ -197,5 +197,5 @@ def user_account(request, sub_path=None):
     return render(
         request,
         'users/user_account.html',
-        {'settings': settings, 'user': user, 'user_profile_form': form, 'token': token},
+        {'settings': settings, 'user': user, 'user_profile_form': form, 'token': token.key if token else ''},
     )
