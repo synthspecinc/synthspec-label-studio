@@ -51,3 +51,15 @@ def test_current_user_token_returns_an_existing_legacy_token(business_client):
 
     assert response.status_code == 200
     assert response.json() == {'token': token.key}
+
+
+@pytest.mark.django_db
+def test_reset_creates_the_first_legacy_token(business_client):
+    Token.objects.filter(user=business_client.user).delete()
+
+    response = business_client.post('/api/current-user/reset-token/')
+
+    assert response.status_code == 201
+    token = Token.objects.get(user=business_client.user)
+    assert response.json() == {'token': token.key}
+    assert business_client.get('/api/current-user/token').json() == {'token': token.key}
